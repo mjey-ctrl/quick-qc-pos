@@ -166,6 +166,7 @@ input[type=text], input[type=password], input[type=url], input[type=number], inp
       <p class="chg" id="posChange"></p>
     </div>
     <div class="grid">
+      <label class="f full" for="posStaff">Staff name<input id="posStaff" type="text" placeholder="Who is selling?"></label>
       <label class="f full" for="posCust">Customer (optional)<input id="posCust" type="text" placeholder="Name or group"></label>
     </div>
     <button class="btn primary" id="posCharge" type="button" disabled>Charge</button>
@@ -220,7 +221,7 @@ input[type=text], input[type=password], input[type=url], input[type=number], inp
 (function () {
   'use strict';
   // Optional: paste your Apps Script Web app URL between the quotes so you don't type it on every device.
-  var API_URL = 'https://script.google.com/macros/s/AKfycbwrfagn6uZU89RCEgsRhZ5mgo9TQlEgJDVmenVB4P8pxfooOhqMuv757szVwfetiyZA/exec';
+  var API_URL = '';
 
   var CATS = ['Ingredients', 'Packaging', 'Gas / LPG', 'Booth fee', 'Transport', 'Labor', 'Marketing', 'Other'];
   var PAY = ['Cash', 'GCash', 'Other'];
@@ -507,16 +508,18 @@ input[type=text], input[type=password], input[type=url], input[type=number], inp
     renderPos();
   });
   $('posRecv').addEventListener('input', renderPos);
+  $('posStaff').value = LS.get('qc_staff') || '';
+  $('posStaff').addEventListener('input', function () { LS.set('qc_staff', this.value.trim()); });
   $('posCharge').addEventListener('click', function () {
     var total = cartTotal(); if (!total) return;
     var recv = parseFloat($('posRecv').value);
     if (posPay === 'Cash' && !isNaN(recv) && recv < total) { posMsg('Cash received is less than the total.', 'bad'); return; }
-    var now = Date.now(), cust = $('posCust').value.trim(), i = 0;
+    var now = Date.now(), cust = $('posCust').value.trim(), staff = $('posStaff').value.trim(), i = 0;
     MENU.forEach(function (m) {
       var q = cart[m.name] || 0; if (!q) return;
       state.queue.push({ action: 'add', entry: {
         id: (now + i).toString(36) + Math.random().toString(36).slice(2, 6), date: today(), type: 'Sale', item: m.name, qty: q,
-        amount: q * m.price, payment: posPay, customer: cust, note: 'POS', created: new Date(now + i).toISOString()
+        amount: q * m.price, payment: posPay, customer: cust, note: 'POS', staff: staff, created: new Date(now + i).toISOString()
       } });
       i++;
     });
